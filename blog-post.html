@@ -560,14 +560,14 @@ let posts = getPosts();
    GET POST ID FROM URL
    ============================================================ */
 const urlParams = new URLSearchParams(window.location.search);
-const postId = parseInt(urlParams.get('id')) || null;
+const postId = urlParams.get('id');
 let currentPost = null;
 
 if (postId) {
-  currentPost = posts.find(p => p.id === postId);
+  currentPost = posts.find(p => String(p.id) === postId);
 }
-// Fallback: if no id, use most recent post
-if (!currentPost && posts.length > 0) {
+// Fallback: if no ID was requested, use most recent post
+if (!postId && posts.length > 0) {
   const sorted = [...posts].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
   currentPost = sorted[0];
 }
@@ -759,7 +759,7 @@ function renderComments(comments) {
 
       // Save back to storage
       const storedPosts = getPosts();
-      const idx = storedPosts.findIndex(p => p.id === currentPost.id);
+      const idx = storedPosts.findIndex(p => String(p.id) === String(currentPost.id));
       if (idx !== -1) {
         storedPosts[idx] = currentPost;
         savePosts(storedPosts);
@@ -844,7 +844,7 @@ document.getElementById('commentSubmitForm').addEventListener('submit', function
 
   // Save back
   const storedPosts = getPosts();
-  const idx = storedPosts.findIndex(p => p.id === currentPost.id);
+  const idx = storedPosts.findIndex(p => String(p.id) === String(currentPost.id));
   if (idx !== -1) {
     storedPosts[idx] = currentPost;
     savePosts(storedPosts);
@@ -1069,11 +1069,28 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 /* ============================================================
    INIT
    ============================================================ */
+window.addEventListener('phinehas:blog-posts-loaded', function(e) {
+  if (!Array.isArray(e.detail)) return;
+
+  posts = e.detail;
+
+  if (postId) {
+    currentPost = posts.find(p => String(p.id) === postId) || null;
+  } else if (posts.length) {
+    currentPost = [...posts].sort(
+      (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+    )[0];
+  }
+
+  renderPost();
+});
+
 applyLanguage(currentLang);
 renderPost();
 
 })();
 </script>
 
+<script type="module" src="public-blog-data.js"></script>
 </body>
 </html>

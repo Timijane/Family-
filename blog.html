@@ -1299,6 +1299,17 @@ window.addEventListener('storage', function(e) {
   }
 });
 
+/* Refresh when published CMS articles arrive */
+window.addEventListener('phinehas:blog-posts-loaded', function(e) {
+  if (!Array.isArray(e.detail)) return;
+  posts = e.detail;
+  currentPage = 1;
+  renderFeatured();
+  renderBlogPosts();
+  renderTrending();
+  renderTopics();
+});
+
 /* Expose refresh for admin panel */
 window.refreshBlog = function() {
   posts = loadPosts();
@@ -1311,5 +1322,6 @@ window.refreshBlog = function() {
 })();
 </script>
 
+<script type="module" src="public-blog-data.js"></script>
 </body>
 </html>
