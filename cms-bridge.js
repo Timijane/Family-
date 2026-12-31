@@ -1,0 +1,11 @@
+/* Shared CMS integration contract. Firestore CMS can replace content.json at runtime. */
+(function(){
+ const fallback='content.json';
+ function safeUrl(v){return typeof v==='string'?v:'#'}
+ function applyTheme(theme){if(!theme)return;const m={background:'--pg-bg',surface:'--pg-surface',surfaceAlt:'--pg-alt',text:'--pg-text',muted:'--pg-muted',primary:'--pg-primary',secondary:'--pg-secondary',border:'--pg-border',radius:'--pg-radius'};Object.keys(m).forEach(k=>{if(theme[k])document.documentElement.style.setProperty(m[k],theme[k])});}
+ function applyNav(items){const nav=document.querySelector('.nav-menu');if(!nav||!Array.isArray(items))return;const current=location.pathname.split('/').pop()||'index.html';const links=items.filter(x=>x.visible!==false).map(x=>`<a href="${safeUrl(x.href)}" ${x.href===current?'class="active"':''}>${String(x.label||'Page').replace(/[<>]/g,'')}</a>`).join('');nav.innerHTML=links+`<a href="donate.html" class="nav-donate">Support Us</a>`;}
+ function ticker(config){if(!config||config.enabled===false||!Array.isArray(config.items)||!config.items.length)return;if(document.querySelector('.pg-ticker'))return;const el=document.createElement('div');el.className='pg-ticker';el.setAttribute('aria-label','Announcements');const repeated=config.items.concat(config.items).map(t=>`<span>${String(t).replace(/[<>]/g,'')}</span>`).join('');el.innerHTML=`<div class="pg-ticker-track">${repeated}</div>`;const header=document.querySelector('.header');if(header)header.insertAdjacentElement('afterend',el);else document.body.prepend(el);}
+ async function init(){try{const res=await fetch(fallback,{cache:'no-store'});if(!res.ok)return;const data=await res.json();window.PHINEHAS_CONTENT=data;applyTheme(data.theme);applyNav(data.nav);ticker(data.announcements);document.dispatchEvent(new CustomEvent('phinehas:content-ready',{detail:data}));}catch(e){console.warn('CMS content configuration could not be loaded.',e)}}
+ window.PHINEHAS_CMS={version:1,contentFile:fallback,collections:(window.PHINEHAS_CONTENT&&window.PHINEHAS_CONTENT.cmsModel&&window.PHINEHAS_CONTENT.cmsModel.collections)||{},init};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
